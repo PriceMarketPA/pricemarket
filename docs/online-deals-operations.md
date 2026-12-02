@@ -80,6 +80,8 @@ The reconciled migration creates an isolated `commerce` schema; forces RLS on it
 
 The browser does not get the service-role key. The server uses authenticated Vercel-provided `x-forwarded-for` for hashed rate-limit keys; this assumption should be revisited if another proxy is placed in front of Vercel. Affiliate and retailer URLs are checked against exact configured HTTPS hostnames and are never fetched server-side, so the offer importer does not create an SSRF fetch path. Database/UI output uses structured data and text rendering; imported strings are not interpreted as HTML. CSV parsing enforces a 1 MB / 100-row cap, required headers, consistent columns, quoted-field correctness, and no dynamic SQL. Price evidence is an authorized reference/source plus evidence URL; a human must verify it during moderation. No automated price assertion is made.
 
+The admin is a single shared-password account, not individual operator identities. Sessions are stateless HMAC tokens; logout expires the browser cookie but a copied token remains usable until its four-hour expiry or session-secret rotation. This is limited to owner-only testing; before inviting reviewers, add individual identities/MFA, server-side revocation, and actor attribution in the audit log. Do not rely on Preview deployment protection as the only API authorization.
+
 ### Full repository tests
 
 `node --test` ran the complete repository suite: **100 passed, 2 failed, 102 total**. The two failures are pre-existing/unrelated to this Commerce PR:
