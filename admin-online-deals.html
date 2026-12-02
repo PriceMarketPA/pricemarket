@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="same-origin">
+  <title>Online Deals Admin | Price Market</title>
+  <link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/online-deals.css">
+  <script src="/copyright.js" defer></script><script src="/online-deals-admin.js" defer></script>
+</head>
+<body class="online-deals-page">
+  <div class="site">
+    <header class="nav online-nav">
+      <a class="brand" href="/" aria-label="Price Market home"><img src="/pm-logo.png" alt=""><span><span>Price Market</span><small>Private offer review</small></span></a>
+      <a class="btn ghost" href="/online-deals">View Online Deals</a>
+    </header>
+    <main class="online-main online-admin">
+      <section class="online-hero">
+        <p class="online-eyebrow">Internal workspace</p>
+        <h1>Review online offers</h1>
+        <p>Imports stay pending until you verify the source, offer, current price, reference price, and expiration.</p>
+      </section>
+      <p id="adminMessage" class="online-message" role="status" aria-live="polite"></p>
+      <section id="adminLogin" class="online-admin-panel" aria-labelledby="adminLoginTitle">
+        <h2 id="adminLoginTitle">Administrator sign in</h2>
+        <p>This private screen requires credentials configured for this deployment.</p>
+        <form id="adminLoginForm">
+          <label>Password<input name="password" type="password" autocomplete="current-password" minlength="16" required></label>
+          <button class="btn primary" type="submit">Sign in</button>
+        </form>
+      </section>
+      <div id="adminWorkspace" hidden>
+        <section class="online-admin-panel" aria-labelledby="networkTitle">
+          <h2 id="networkTitle">Configure an approved affiliate source</h2>
+          <p>Only enter a network after publisher approval. The host allowlist must match the network’s current terms. Click tracking defaults to off.</p>
+          <form id="networkForm" class="online-admin-grid">
+            <label>Network name<input name="name" maxlength="100" required></label>
+            <label>Network slug<input name="slug" pattern="[a-z0-9]+(-[a-z0-9]+)*" maxlength="80" required></label>
+            <label>Server adapter<select name="adapterKey" required><option value="manual-import">Manual authorized feed (CSV/JSON)</option></select></label>
+            <label>Approved link hostnames<input name="allowedHosts" placeholder="example.com, tracking.example.com" required></label>
+            <label>Price freshness limit (hours)<input name="maxDataAgeHours" type="number" min="1" max="720" value="24" required></label>
+            <label>Click tracking<select name="trackingMode"><option value="none">Off</option><option value="first_party_event">First-party click event (only if terms allow)</option></select></label>
+            <label class="online-checkbox"><input name="termsVerified" type="checkbox" required><span>I reviewed publisher authorization, data rights, and tracking terms for this source.</span></label>
+            <button class="btn primary" type="submit">Save approved source</button>
+          </form>
+          <div id="networkList" class="online-admin-small"></div>
+        </section>
+        <section class="online-admin-panel" aria-labelledby="importTitle">
+          <h2 id="importTitle">Import authorized offers</h2>
+          <p>CSV or JSON only, up to 100 offers and 1 MB per file. Every accepted row enters Pending; import never publishes.</p>
+          <form id="importForm">
+            <label>Affiliate source<select name="networkSlug" id="importNetwork" required></select></label>
+            <label>CSV or JSON file<input name="file" type="file" accept=".csv,.json,text/csv,application/json" required></label>
+            <button class="btn primary" type="submit">Validate and import to Pending</button>
+          </form>
+          <div id="importResults" class="online-import-results" aria-live="polite"></div>
+          <p class="online-admin-small"><a href="/online-deals-import-template.csv" download>Download CSV header template</a></p>
+          <p class="online-admin-small">CSV needs columns: title, retailer, category, currentPrice, referencePrice, referencePriceVerified, verifiedAt, expiresAt, affiliateUrl, retailerUrl. Optional: description, imageUrl, externalOfferId, currency.</p>
+        </section>
+        <section class="online-admin-panel" aria-labelledby="queueTitle">
+          <div class="online-admin-toolbar"><h2 id="queueTitle">Offer review queue</h2><div><label class="online-sr-only" for="adminStatus">Filter offers by status</label><select id="adminStatus"><option value="">All statuses</option><option>pending</option><option>approved</option><option>rejected</option><option>published</option><option>expired</option></select><button class="btn small ghost" id="expireDue" type="button">Expire due offers</button><button class="btn small dark" id="reloadDeals" type="button">Refresh</button><button class="btn small ghost" id="adminLogout" type="button">Sign out</button></div></div>
+          <div id="adminDeals" class="online-admin-deals" aria-live="polite"></div>
+        </section>
+      </div>
+    </main>
+    <footer class="online-footer"><span data-copyright-year>© 2026 Price Market LLC. All rights reserved.</span><a href="/online-deals">Public Online Deals</a></footer>
+  </div>
+</body>
+</html>
