@@ -1,9 +1,56 @@
 # Price Market Master Plan
 
-**Status:** Planning baseline for Phase 1; no production changes authorized  
+**Status:** Phase 1B read-only reconciliation and architecture plan; no production changes authorized  
 **Audit snapshot:** 2026-12-01  
 **Repository:** PriceMarketPA/pricemarket  
 **Purpose:** Give Price Market owners and future coding agents one durable description of the business direction, current technical baseline, decision gates, and implementation sequence.
+
+## Phase 1B infrastructure reconciliation — 2026-12-01
+
+This section is the current read-only reconciliation and supersedes earlier project-mapping and blocker snapshots below wherever they differ.
+
+### Verified platform state
+
+- **Vercel production project:** `pricemarket-waitlist` (project ID `prj_fSvWzHQPowJcOeqJ6pVAHEWLIqOU`) is the project mapped to verified `pricemarketpa.com` and `www.pricemarketpa.com`. Apex redirects to www with HTTP 308. Vercel shows a READY Production deployment from `main` at `a137dddae1de98ca520cb5aaaee02da1b4841f6b`; deployment metadata identifies `PriceMarketPA/pricemarket`. A separate project named `pricemarketpa` has no custom-domain mapping and no repo-filter match, so it is not the current production project.
+- **Vercel environment names:** the mapped project has `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` configured for both Preview and Production. Values were not decrypted or exposed, so the exact URL value cannot be independently compared to the Supabase ref. Do not print it. `RESEND_API_KEY` is not configured on this project. The production Vercel billing plan was not available through the read-only project record.
+- **Supabase:** project “Price Market,” ref `ofjykpqfdogdpmpneuaz`, is present in the connected Supabase organization and reports `INACTIVE`. The Supabase connector explicitly defines this status as paused; database/table/migration checks fail while it is inactive. The project identity is consistent with the Price Market integration, so the evidence points to a paused project rather than a wrong project selection. The connector cannot establish whether the pause was automatic due to Free-plan inactivity or manually initiated, nor reveal the owner’s current plan.
+- **Safest recovery:** inspect the project in Supabase Dashboard and use its **Resume project** action only after confirming the project/ref and owner intent. Supabase documents that resuming within one year restores the project’s previous data and configuration. Do not reset, delete, replace, or create a new project. After resume, confirm the migration history, backups, RLS/storage policies, and security/performance checks before writing new data or migrations. See [Supabase Project Pausing](https://supabase.com/docs/guides/platform/free-project-pausing).
+- **Resend:** `pricemarketpa.com` remains failed verification. The Resend dashboard marks DKIM TXT, SPF MX, and SPF TXT as failed, and the `rsend` CNAME as not started. Read-only DNS lookups currently return NXDOMAIN for all four hostnames, confirming the records are missing rather than merely waiting to propagate:
+  - TXT `resend._domainkey.pricemarketpa.com` — use the exact DKIM value in Resend’s domain dashboard; keep the public key value out of this roadmap.
+  - MX `send.pricemarketpa.com` → `feedback-smtp.us-east-1.amazonses.com`, priority 10.
+  - TXT `send.pricemarketpa.com` → `v=spf1 include:amazonses.com ~all`.
+  - CNAME `rsend.pricemarketpa.com` → `send.forge.rmta.net`.
+  Add records through the domain’s authoritative DNS provider, using Resend’s current dashboard as source of truth. Do not replace unrelated root-domain MX/SPF records. Resend requires a verified sending domain; see [Resend verified domains](https://resend.com/docs/dashboard/domains/introduction).
+- **PR #23 review:** PR #23 is open, draft, and mergeable against current `main`; its Vercel status check is successful and it has no submitted reviews or inline review threads. The PR body reports 78 tests passing, but GitHub exposes no separate CI test result for that run. The four-file change adds a server-only Resend call after successful non-duplicate report creation, catches/logs notification failures without failing the report response, and adds tests/docs. No package dependency or migration is introduced. The email uses a fixed Resend endpoint, fixed sender/recipient, text body, server-only key, and a five-second timeout. No critical issue was found in the diff. Deployment requires a verified sender domain and server-side `RESEND_API_KEY` in Preview for preview validation and Production when released; the key is currently absent on the mapped Vercel project. Do not merge as a way to bypass the normal review gate.
+- **Production changes:** none. No environment values were revealed; no Vercel setting, Supabase state/database, or DNS record was changed.
+
+### Updated cost and commercial-use decision
+
+The previous $45 estimate is still the simplest current-provider production baseline, not a confirmed invoice: Vercel Pro $20/month + Supabase Pro $25/month + Resend Free $0, before taxes and usage. Resend Free currently lists 3,000 emails/month with a 100/day limit. Vercel Hobby is described for personal projects, so it is not the recommended commercial production option.
+
+A lower-cost commercial candidate is Cloudflare Workers Paid (which includes Pages Functions) at a $5/month minimum plus Supabase Pro at $25/month, with Resend Free: **about $30/month before usage/tax**, if a measured migration of this static site and API functions is feasible. Cloudflare documents a $5 minimum and spend limits; verify the correct account/terms, custom-domain/DNS path, server-function compatibility, and total usage before considering migration. This is an option for a later cost study, not authorization to migrate or purchase. See [Cloudflare Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/), [Vercel pricing](https://vercel.com/pricing), [Supabase pricing](https://supabase.com/pricing), and [Resend pricing](https://resend.com/pricing).
+
+**Minimum viable additional operating spend:** use existing paid subscriptions if already active; the connected tools do not reveal current invoices. For dependable always-on production while retaining Vercel, budget $45/month before usage/tax. The lowest reviewed always-on candidate is ~$30/month after an approved Cloudflare migration. Supabase Free is $0 but can pause after low activity, so it is suitable for development/testing, not a reliable live commerce database. No paid affiliate feed or AI model is needed for the first revenue pilot; use a no-fee affiliate program only after publisher acceptance and authorized data/link access.
+
+### Revised staged automation policy
+
+1. **Stage 1 — human approval during testing.** Import from one authorized affiliate feed on demand or a modest schedule. Deterministic validation, dedupe, price/source timestamp checks, allowed merchant checks, expiry, and disclosure validation run first. All offers remain pending until an operator approves them. No automatic publication or AI calls are required.
+2. **Stage 2 — rule-based automatic publishing.** For previously approved sources/programs only, automatically publish offers only when deterministic checks pass: required licensed fields exist, source and link are allowlisted, offer is in date, price/availability data is fresh per program terms, duplicate/policy checks pass, and required disclosure is attached. Route missing, conflicting, stale, unusual, or policy-sensitive cases to a human. Preserve an audit log and immediate unpublish/expiry path.
+3. **Stage 3 — automated lifecycle with exception review.** Automate authorized discovery/feed pulls, deterministic verification, publishing, expiration, and approved marketing distribution. Humans review exceptions, source/program changes, uncertain matches, high-impact price/claim changes, and policy deviations. No autonomous purchases, service upgrades, contract acceptance, or financial-record mutation.
+
+**AI cost rule:** routine fetch, parse, normalize, validate, deduplicate, freshness/expiry, policy gates, and status transitions are ordinary code, not model calls. Start with $0 AI spend. If AI later adds clear value, use it only for batched low-confidence categorization or source-grounded copy suggestions, enforce a per-run/month ceiling, cache by source-record hash, require structured output and human review for any customer-facing change, and never let it create prices, discounts, product facts, availability, affiliate links, or legal compliance decisions.
+
+### Owner actions still required
+
+1. Confirm the correct Vercel project’s hidden `SUPABASE_URL` value maps to `ofjykpqfdogdpmpneuaz` in the dashboard; confirm plan/billing and keep the service-role variable server-only.
+2. Review the Supabase dashboard’s pause reason/plan and resume the existing project if appropriate; then verify data, migrations, backups, and policies.
+3. Add the four Resend records at the authoritative DNS provider and re-check Resend verification. Configure `RESEND_API_KEY` in the mapped Vercel project only when PR #23 is ready for Preview/Production testing; never put it in source.
+4. Confirm actual recurring vendor charges and choose the hosting option. No purchase or migration is authorized by this plan.
+5. Choose and obtain approval from one affiliate program/network, including API/feed access and disclosure terms.
+
+### Recommended next implementation assignment
+
+After the owner resumes and verifies the existing Supabase project and confirms an eligible affiliate account, implement a **Stage 1, one-network, manual-import pilot**: adapter contract, private staging schema, deterministic validators/expiry, human review queue, disclosure-ready detail cards, and outbound-click logging. Use licensed network links/data only; no AI and no auto-publish in that PR. Keep automated tests and preview validation, and do not merge/deploy production without approval.
 
 ## 1. Business objective
 
