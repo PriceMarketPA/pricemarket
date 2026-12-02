@@ -36,7 +36,9 @@ function approvedOrigin(req, env) {
 function cookieValue(req) {
   const raw = String(header(req, 'cookie') || '');
   const found = raw.split(';').map(part => part.trim()).find(part => part.startsWith('pm_online_admin='));
-  return found ? decodeURIComponent(found.slice('pm_online_admin='.length)) : '';
+  if (!found) return '';
+  try { return decodeURIComponent(found.slice('pm_online_admin='.length)); }
+  catch { return ''; }
 }
 
 function safeEqual(left, right) {
@@ -160,17 +162,31 @@ function createHandler({ env = process.env, fetchImpl = global.fetch, now = Date
         if (!network?.id || !network.enabled || !network.terms_verified) return json(res, 400, { error: 'That affiliate network is not enabled or its terms are not confirmed.' });
         const adapter = getAffiliateAdapter(network.adapter_key);
         if (!adapter || !adapter.importFormats.includes(String(body.format).toLowerCase())) return json(res, 400, { error: 'No import adapter supports this file format.' });
-        const results = [];
-        for (const input of items) {
+        const results = new Array(items.length);
+        const validated = [];
+        for (const [index, input] of items.entries()) {
           try {
             const normalized = normalizeDeal(adapter.normalize(input), network, { now: now() });
-            const saved = await rpc('pm_import_online_deal', { p_offer: normalized });
-            results.push({ title: normalized.title, result: saved?.duplicate ? 'duplicate' : 'pending', id: saved?.id || null });
+            validated.push({ inputIndex: index, offer: normalized });
           } catch (error) {
-            results.push({ title: String(input.title || 'Untitled offer').slice(0, 160), result: 'rejected', error: error instanceof Error ? error.message : 'Invalid offer.' });
+            results[index] = { title: String(input?.title || 'Untitled offer').slice(0, 160), result: 'rejected', error: error instanceof Error ? error.message : 'Invalid offer.' };
           }
         }
-        return json(res, 200, { results, summary: { total: results.length, pending: results.filter(row => row.result === 'pending').length, duplicates: results.filter(row => row.result === 'duplicate').length, rejected: results.filter(row => row.result === 'rejected').length } });
+        if (validated.length) {
+          // One bounded RPC avoids up to 100 sequential database round trips in a single serverless request.
+          const saved = await rpc('pm_import_online_deals', { p_offers: validated.map(item => item.offer) });
+          if (!Array.isArray(saved) || saved.length !== validated.length) throw new Error('Commerce import returned an incomplete result.');
+          for (const row of saved) {
+            const original = validated[Number(row.index)];
+            if (!original) throw new Error('Commerce import returned an invalid row index.');
+            results[original.inputIndex] = {
+              title: original.offer.title,
+              result: row.duplicate ? 'duplicate' : 'pending',
+              id: row.id || null
+            };
+          }
+        }
+        return json(res, 200, { results, summary: { total: results.length, pending: results.filter(row => row?.result === 'pending').length, duplicates: results.filter(row => row?.result === 'duplicate').length, rejected: results.filter(row => row?.result === 'rejected').length } });
       }
       if (action === 'expire-due' && req.method === 'POST') {
         const expired = await rpc('pm_expire_online_deals', {});
