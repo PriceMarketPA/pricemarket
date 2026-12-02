@@ -14,7 +14,7 @@ const NOW = Date.UTC(2026, 11, 1, 16, 0, 0);
 const network = {slug:'network-alpha',enabled:true,terms_verified:true,allowed_hosts:['retailer.example','aff.example'],max_data_age_hours:24,adapter_key:'manual-import',tracking_mode:'none'};
 const valid = overrides => ({
   title:'Insulated travel mug',retailer:'Example Retailer',category:'Home & Kitchen',
-  currentPrice:'19.99',referencePrice:'29.99',referencePriceVerified:true,referencePriceSource:'Authorized feed: listPrice field',
+  currentPrice:'19.99',referencePrice:'29.99',referencePriceVerified:true,referencePriceSource:'Authorized feed: listPrice field',priceEvidenceUrl:'https://retailer.example/pricing/mug-42',
   verifiedAt:new Date(NOW-15*60_000).toISOString(),expiresAt:new Date(NOW+86_400_000).toISOString(),
   affiliateUrl:'https://aff.example/click?id=authorized-42',retailerUrl:'https://retailer.example/products/mug-42',
   externalOfferId:'mug-42',description:'Vacuum insulated steel travel mug.',imageUrl:'https://retailer.example/images/mug.jpg',...overrides
@@ -57,8 +57,8 @@ test('duplicate key is stable for repeated source IDs and scoped to a network',(
   assert.notEqual(a.dedupeKey,normalizeDeal(valid(),{...network,slug:'network-beta'},{now:NOW}).dedupeKey);
 });
 test('CSV parser handles quoted comma, quote, and newline fields',()=>{
-  const csv='title,retailer,category,currentPrice,referencePrice,referencePriceVerified,referencePriceSource,verifiedAt,expiresAt,affiliateUrl,retailerUrl,description\n'+
-    '"Mug, insulated","Example Retailer","Home & Kitchen",19.99,29.99,true,"feed listPrice",2026-12-01T15:45:00Z,2026-12-05T00:00:00Z,https://aff.example/a,https://retailer.example/mug,"Says ""hello""\nand keeps coffee warm"';
+  const csv='title,retailer,category,currentPrice,referencePrice,referencePriceVerified,referencePriceSource,priceEvidenceUrl,verifiedAt,expiresAt,affiliateUrl,retailerUrl,description\n'+
+    '"Mug, insulated","Example Retailer","Home & Kitchen",19.99,29.99,true,"feed listPrice",https://retailer.example/pricing/mug-42,2026-12-01T15:45:00Z,2026-12-05T00:00:00Z,https://aff.example/a,https://retailer.example/mug,"Says ""hello""\nand keeps coffee warm"';
   const rows=parseCsv(csv);
   assert.equal(rows.length,1);
   assert.equal(rows[0].title,'Mug, insulated');
@@ -124,7 +124,7 @@ test('migration isolates commerce schema and restricts admin RPCs to service_rol
   const sql=fs.readFileSync(path.join(__dirname,'..','supabase/migrations/20261201000000_online_deals_commerce.sql'),'utf8');
   assert.match(sql,/create schema if not exists commerce/i);
   assert.match(sql,/enable row level security/ig);
-  assert.match(sql,/revoke all on all tables in schema commerce from public, anon, authenticated/i);
+  assert.match(sql,/revoke all privileges on all tables in schema commerce from public, anon, authenticated/i);
   assert.match(sql,/grant execute on function public\.pm_list_published_online_deals[\s\S]*?to anon, authenticated, service_role/i);
   assert.match(sql,/grant execute on function public\.pm_transition_online_deal[\s\S]*?to service_role/i);
   assert.match(sql,/pm_enqueue_online_deal_distribution/);
@@ -197,9 +197,9 @@ test('admin import validates authorized rows, inserts Pending, and reports dupli
   const imported=[];
   const handler=createAdminHandler({env:adminEnv,now:()=>NOW,fetchImpl:async(url,options)=>{
     if(url.endsWith('/pm_get_online_deal_network'))return{ok:true,json:async()=>({id:'c7e264da-6f73-4e02-97d2-d28c12e79438',slug:'network-alpha',enabled:true,terms_verified:true,allowed_hosts:['retailer.example','aff.example'],max_data_age_hours:24,adapter_key:'manual-import'})};
-    if(url.endsWith('/pm_import_online_deal')){
-      const offer=JSON.parse(options.body).p_offer;imported.push(offer);
-      return{ok:true,json:async()=>({id:'c7e264da-6f73-4e02-97d2-d28c12e79439',duplicate:imported.length>1,status:imported.length>1?'pending':'pending'})};
+    if(url.endsWith('/pm_import_online_deals')){
+      const offers=JSON.parse(options.body).p_offers;imported.push(...offers);
+      return{ok:true,json:async()=>offers.map((offer,index)=>({index,id:'c7e264da-6f73-4e02-97d2-d28c12e79439',duplicate:index>0,status:'pending'}))};
     }
     throw new Error('unexpected RPC '+url);
   }});
@@ -230,4 +230,34 @@ test('admin status transitions remain behind a signed session and delegate to co
   assert.equal(res.statusCode,200);
   assert.ok(call.url.endsWith('/pm_transition_online_deal'));
   assert.equal(call.body.p_action,'approve');
+});
+
+test('commerce migration is structurally complete and keeps privileged RPCs private',()=>{
+  const migration=fs.readFileSync(path.join(__dirname,'..','supabase','migrations','20261201000000_online_deals_commerce.sql'),'utf8');
+  assert.equal((migration.match(/create function /g)||[]).length,13,'expected each commerce RPC/helper once');
+  assert.equal(migration.split('$function$').length-1,26,'each function body must have a balanced delimiter');
+  assert.equal(migration.includes(String.fromCharCode(92)+'n'),false,'migration must not contain literal escaped newlines');
+  assert.equal(migration.includes('as $;'),false,'function bodies must be complete');
+  assert.ok(migration.includes("ip_hash text primary key check (ip_hash ~ '^[0-9a-f]{64}$')"));
+  assert.ok(migration.includes('price_evidence_url text not null'));
+  assert.ok(migration.includes('reference_price_verified boolean not null'));
+  assert.ok(migration.includes("or h.host !~ '"));
+  assert.ok(migration.includes("[a-z]{2,63}$'"));
+  assert.ok(migration.includes("where updated_at < statement_timestamp() - interval '1 day'"));
+  for(const table of ['affiliate_networks','online_deals','admin_audit_log','affiliate_click_events','distribution_jobs','admin_login_failures']){
+    assert.ok(migration.includes('alter table commerce.'+table+' enable row level security;'));
+    assert.ok(migration.includes('alter table commerce.'+table+' force row level security;'));
+  }
+  assert.ok(migration.includes('revoke all privileges on all tables in schema commerce from public, anon, authenticated;'));
+  assert.ok(migration.includes('grant select, insert, update, delete on all tables in schema commerce to service_role;'));
+  assert.ok(migration.includes('revoke all on function public.pm_transition_online_deal(uuid, text, text) from public, anon, authenticated;'));
+  assert.ok(migration.includes('grant execute on function public.pm_list_published_online_deals(text, text, text, integer) to anon, authenticated, service_role;'));
+  const grants=migration.split(String.fromCharCode(10)).filter(line=>line.startsWith('grant execute on function public.'));
+  for(const name of ['pm_get_online_deal_network','pm_admin_list_online_deal_networks','pm_add_online_deal_network','pm_disable_online_deal_network','pm_import_online_deals','pm_admin_list_online_deals','pm_transition_online_deal','pm_expire_online_deals','pm_online_deals_login_limited','pm_record_online_deal_click','pm_enqueue_online_deal_distribution']){
+    const grant=grants.find(line=>line.startsWith('grant execute on function public.'+name+'('));
+    assert.ok(grant?.endsWith('to service_role;'),name+' must only be granted to service_role');
+  }
+  assert.ok(migration.includes("where d.status = 'published'"));
+  assert.ok(migration.includes('d.expires_at > statement_timestamp()'));
+  assert.ok(migration.includes('reference_price_source'));
 });
