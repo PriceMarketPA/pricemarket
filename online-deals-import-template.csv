@@ -1,1 +1,1 @@
-title,retailer,category,currentPrice,referencePrice,referencePriceVerified,referencePriceSource,verifiedAt,expiresAt,affiliateUrl,retailerUrl,description,imageUrl,externalOfferId,currency
+title,description,retailer,category,currentPrice,referencePrice,referencePriceVerified,referencePriceSource,priceEvidenceUrl,verifiedAt,expiresAt,affiliateUrl,retailerUrl,imageUrl,externalOfferId
