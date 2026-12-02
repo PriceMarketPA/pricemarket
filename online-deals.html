@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Online Deals | Price Market</title>
+  <meta name="description" content="Browse online offers from authorized affiliate sources. Prices are verified before publishing and may change at checkout.">
+  <meta name="robots" content="noindex,follow">
+  <link rel="canonical" href="https://pricemarketpa.com/online-deals">
+  <meta property="og:title" content="Online Deals | Price Market">
+  <meta property="og:description" content="Find online offers from authorized sources, reviewed by Price Market.">
+  <meta property="og:url" content="https://pricemarketpa.com/online-deals">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#1454e6">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/online-deals.css">
+  <script src="/copyright.js" defer></script>\n  <script src="/online-deals.js" defer></script>
+</head>
+<body class="online-deals-page">
+  <div class="site">
+    <header class="nav online-nav">
+      <a class="brand" href="/" aria-label="Price Market home"><img src="/pm-logo.png" alt=""><span><span>Price Market</span><small>Local + Online Deals</small></span></a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="/online-deals" aria-current="page">Online Deals</a><a href="/#cities">Central PA</a>
+        <a href="/for-businesses">For Businesses</a>
+        <a href="/about">About</a>
+      </nav>
+      <a class="btn dark" href="/">Local Marketplace</a>
+    </header>
+    <main id="onlineDealsApp" class="online-main">
+      <section class="online-hero" aria-labelledby="onlineTitle">
+        <p class="online-eyebrow"><span aria-hidden="true">✦</span> Nationwide online offers</p>
+        <h1 id="onlineTitle">Online deals, reviewed before they go live.</h1>
+        <p>Browse offers from authorized affiliate sources. Each published offer includes a verified reference price, a current price, and an expiration time.</p>
+        <p class="online-assurance">Prices and availability can change at checkout. Only approved offers appear here.</p>
+      </section>
+      <section class="online-controls" aria-label="Search and filter online deals">
+        <label class="online-search">
+          <span>Search offers</span>
+          <input id="onlineSearch" type="search" maxlength="120" autocomplete="off" placeholder="Search products or retailers">
+        </label>
+        <label>
+          <span>Category</span>
+          <select id="onlineCategory">
+            <option value="">All categories</option>
+            <option>Apparel</option><option>Automotive</option><option>Beauty &amp; Personal Care</option>
+            <option>Electronics</option><option>Grocery</option><option>Home &amp; Kitchen</option>
+            <option>Office</option><option>Sports &amp; Outdoors</option><option>Toys &amp; Games</option><option>Other</option>
+          </select>
+        </label>
+        <label>
+          <span>Sort by</span>
+          <select id="onlineSort"><option value="newest">Newest</option><option value="discount">Largest discount</option><option value="price-low">Price: low to high</option></select>
+        </label>
+      </section>
+      <div class="online-results-head"><h2>Current online offers</h2><span id="onlineCount" aria-live="polite"></span></div>
+      <div id="onlineMessage" class="online-message" role="status" aria-live="polite">Loading approved offers…</div>
+      <section id="onlineGrid" class="online-grid" aria-label="Online deals" hidden></section>
+      <section id="onlineEmpty" class="online-empty" hidden>
+        <div class="online-empty-mark" aria-hidden="true">✦</div>
+        <h2>No offers match yet</h2>
+        <p>We only show real offers that pass source, price, expiration, and approval checks. Check back when new verified offers are published.</p>
+        <button class="btn primary" id="onlineReset" type="button">Reset filters</button>
+      </section>
+      <aside class="online-disclosure" aria-label="Affiliate disclosure">
+        <strong>Affiliate disclosure</strong>
+        <p>Price Market may earn from qualifying purchases. This does not change the price you pay. Price and availability are verified at the time shown and may change at checkout.</p>
+      </aside>
+    </main>
+    <footer class="online-footer">
+      <span data-copyright-year>© 2026 Price Market LLC. All rights reserved.</span>
+      <nav aria-label="Footer navigation"><a href="/">Local Marketplace</a><a href="/about">About</a><a href="/for-businesses">For Businesses</a></nav>
+    </footer>
+  </div>
+</body>
+</html>
