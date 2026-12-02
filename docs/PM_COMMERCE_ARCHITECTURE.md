@@ -1,8 +1,39 @@
 # Price Market Phase 1 Commerce Architecture
 
-**Status:** Proposed design only; no production implementation in this document  
+**Status:** Proposed design only; Phase 1B read-only infrastructure reconciliation added; no production implementation authorized  
 **Audit snapshot:** 2026-12-01  
 **Parent roadmap:** docs/PM_MASTER_PLAN.md
+
+## Phase 1B: infrastructure reconciliation and staged automation (2026-12-01)
+
+The Vercel project mapped to the production domain is `pricemarket-waitlist` (project ID `prj_fSvWzHQPowJcOeqJ6pVAHEWLIqOU`). Vercel reports both production hostnames verified, apex-to-www 308, and a READY production deployment from `main` for `PriceMarketPA/pricemarket`. Expected Supabase server variable names are present in both Production and Preview; values remain hidden and must not be decrypted. The Resend key is absent. A separate `pricemarketpa` project is not mapped to the public domain.
+
+The Supabase Price Market project `ofjykpqfdogdpmpneuaz` reports `INACTIVE`, which the connected Supabase tool defines as paused; database reads cannot run. The project is not shown as a different project, but the reason/plan is unknown. Owner should inspect the Supabase dashboard and, if intended, resume the existing project (not reset/delete/replace it). Supabase says a paused project can be restored within one year with its previous data/configuration: https://supabase.com/docs/guides/platform/free-project-pausing.
+
+Resend’s connected account reports failed verification. DNS lookup confirms NXDOMAIN for `resend._domainkey.pricemarketpa.com`, `send.pricemarketpa.com` (MX and TXT), and `rsend.pricemarketpa.com` (CNAME). The domain dashboard provides the unique DKIM key. Owner must add its current DKIM TXT, SPF MX/TXT, and CNAME values in authoritative DNS. No DNS was changed. PR #23 is draft/open/mergeable, with successful Vercel status, no reviewer threads, no dependency/migration, and self-reported tests (78 passed) without a separate GitHub CI test status. Its Resend notification is best-effort and server-side. Preview validation requires a verified domain and `RESEND_API_KEY`; Production needs it only when released.
+
+### Automation stages
+
+| Stage | Routine path | Human gate |
+|---|---|---|
+| 1. Testing | Authorized feed import + deterministic parsing, normalization, dedupe, freshness, expiry, source/link and disclosure checks. No AI. | Human approves every offer before publication. |
+| 2. Rules-based publishing | Auto-publish only for explicitly approved networks/merchant feeds when all deterministic compliance and freshness checks pass. Automatic expiration/unpublish is allowed. | Exceptions, missing/conflicting/stale fields, new sources, policy-sensitive offers, and low-confidence matches go to review. |
+| 3. End-to-end automation | Scheduled authorized discovery/import, verification, publishing, expiry, and approved marketing distribution. | Human handles exceptions, source changes, unusual/high-impact claims, policy deviations, and overrides. |
+
+Stages are enabled only through reviewed releases and explicit source-level configuration. The system logs source record, validation version/results, status transitions, actor, and time. No stage autonomously purchases services, accepts network terms, changes finance records, or increases spending. Community local deals remain separate and do not become affiliate offers.
+
+### AI and cost controls
+
+- Deterministic code handles routine fetches, parsing, schema validation, duplicate keys, source allowlists, URL validation, price/availability freshness, expiration, disclosures, and status transitions.
+- No model call is needed for Stage 1 or normal Stage 2 decisions. Start with $0 AI spend.
+- Later AI is an optional assist for batched ambiguous category matches or source-grounded summary suggestions. Cache input hashes, require constrained structured output, enforce an explicit hard per-run/month budget, and send all non-trivial output to a human or deterministic validator before display.
+- AI never invents or alters a price, discount, availability, retailer claim, affiliate link, commission, program permission, or compliance decision. If the model is unavailable, the deterministic workflow continues and uncertain items stay pending.
+
+### Cost alternatives (not approved to purchase)
+
+Current-provider dependable production estimate remains Vercel Pro ($20) + Supabase Pro ($25) + Resend Free ($0) = **$45/month before tax/overages**, if those list prices and account eligibility apply. Supabase Free can pause after inactivity and is not dependable for production. Resend Free lists 3,000 emails/month and 100/day. Vercel positions Hobby for personal projects, so do not use Hobby as a commercial workaround.
+
+A potential lower-cost commercial stack is Cloudflare Workers Paid/Pages Functions ($5 minimum) + existing Supabase Pro ($25) + Resend Free = **about $30/month before metered usage/tax**. This requires a migration assessment: porting Vercel API functions, validating Vercel-specific environment/origin logic, custom-domain DNS/TLS, deployment previews, security and performance checks. Do not switch hosting merely for the $15 headline difference; compare actual account bills, migration effort, overages, and reliability first. Cloudflare exposes spend controls. References: https://developers.cloudflare.com/workers/platform/pricing/, https://vercel.com/pricing, https://supabase.com/pricing, https://resend.com/pricing.
 
 ## 1. Scope and boundaries
 
